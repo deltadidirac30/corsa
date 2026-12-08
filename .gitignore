@@ -1,0 +1,5 @@
+# mai nel repo: dati in chiaro e password
+dati.json
+*.password
+corsa-app-password
+.DS_Store
