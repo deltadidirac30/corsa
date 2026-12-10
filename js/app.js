@@ -4,9 +4,9 @@
 // derivata, atleta scelto e le sedute segnate a mano.
 (() => {
 'use strict';
-const VERSION = '1.0.4';
-const T = { P: 'Body Pump', R: 'Riposo', S: 'Body Step', Q: 'Qualità', F: 'Corsa facile', L: 'Lungo', G: 'Gara', N: 'Libero', X: 'Extra', C: 'Calcio' };
-const SH = { P: 'Pump', R: 'Riposo', S: 'Step', Q: 'Qualità', F: 'Facile', L: 'Lungo', G: 'Gara', N: '', X: 'Extra', C: 'Calcio' };
+const VERSION = '1.0.5';
+const T = { P: 'Body Pump', R: 'Riposo', S: 'Body Step', Q: 'Qualità', F: 'Corsa facile', L: 'Lungo', G: 'Gara', N: 'Libero', X: 'Extra', C: 'Calcio', W: 'Pesi' };
+const SH = { P: 'Pump', R: 'Riposo', S: 'Step', Q: 'Qualità', F: 'Facile', L: 'Lungo', G: 'Gara', N: '', X: 'Extra', C: 'Calcio', W: 'Pesi' };
 const RUN = new Set(['Q', 'F', 'L', 'G']);
 const GG = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
 const GGL = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
