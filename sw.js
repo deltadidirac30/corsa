@@ -1,7 +1,7 @@
 // Service worker di Corsa.
 // Guscio dell'app in cache (funziona offline); i dati cifrati sono "rete prima":
 // a ogni apertura si scarica l'ultima versione, offline si usa l'ultima vista.
-const VERSION = '1.0.1'; // allineare con VERSION in js/app.js
+const VERSION = '1.0.2'; // allineare con VERSION in js/app.js
 const SHELL = 'corsa-shell-' + VERSION;
 const DATA = 'corsa-data';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/app.js',
