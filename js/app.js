@@ -4,7 +4,7 @@
 // derivata, atleta scelto e le sedute segnate a mano.
 (() => {
 'use strict';
-const VERSION = '1.0.2';
+const VERSION = '1.0.3';
 const T = { P: 'Body Pump', R: 'Riposo', S: 'Body Step', Q: 'Qualità', F: 'Corsa facile', L: 'Lungo', G: 'Gara', N: 'Libero', X: 'Extra' };
 const SH = { P: 'Pump', R: 'Riposo', S: 'Step', Q: 'Qualità', F: 'Facile', L: 'Lungo', G: 'Gara', N: '', X: 'Extra' };
 const RUN = new Set(['Q', 'F', 'L', 'G']);
@@ -322,7 +322,7 @@ function render() {
   $('#who').innerHTML = Object.entries(D.atleti).map(([k, a]) => `<button data-who="${k}" class="${k === who ? 'on' : ''}">${esc(a.nome)}</button>`).join('');
   const v = route();
   document.querySelectorAll('#tabs a').forEach((a) => a.classList.toggle('on', a.dataset.v === v));
-  $('#view').innerHTML = VIEWS[v]() + `<div class="foot">Dati aggiornati a ${fmtLong(D.aggiornato).toLowerCase()} · v${VERSION}<br><button id="logout">Dimentica la password su questo telefono</button></div>`;
+  $('#view').innerHTML = VIEWS[v]() + `<div class="foot">Dati aggiornati a ${fmtLong(D.aggiornato).toLowerCase()} · v${VERSION}<br><button id="update" class="upd">Aggiorna l'app</button><br><button id="logout">Dimentica la password su questo telefono</button></div>`;
 }
 
 // ---------- eventi ----------
@@ -335,6 +335,9 @@ document.addEventListener('click', (ev) => {
     const k = markKey(who, b.dataset.mark);
     if (marks[k]) delete marks[k]; else marks[k] = 1;
     ls.set(LS.mark, marks); render();
+  } else if (b.id === 'update') {
+    b.disabled = true; b.textContent = 'Aggiorno…';
+    hardUpdate();
   } else if (b.id === 'logout') {
     ls.del(LS.pw); ls.del(LS.key); location.reload();
   }
@@ -379,12 +382,25 @@ function keyFromHash() {
 }
 if (!keyFromHash()) open(ls.get(LS.pw, null));
 
+// Aggiornamento forzato: toglie il service worker e le cache, riscarica i file dalla rete
+// e ricarica la pagina. Password e sedute segnate (localStorage) restano.
+const SHELL_FILES = ['index.html', 'css/app.css', 'js/app.js', 'sw.js', 'manifest.webmanifest'];
+async function hardUpdate() {
+  try {
+    if ('serviceWorker' in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+    if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+    await Promise.all(SHELL_FILES.map((f) => fetch(f, { cache: 'reload' }).catch(() => {})));
+  } catch { /* si ricarica comunque */ }
+  location.replace(location.pathname + '?v=' + Date.now() + location.hash);
+}
+let swReg = null;
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // updateViaCache 'none': il browser controlla sempre sw.js in rete, senza la cache HTTP
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => { swReg = r; r.update().catch(() => {}); }).catch(() => {});
   const had = !!navigator.serviceWorker.controller;
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded) { reloaded = true; location.reload(); } });
 }
 // riapertura dal multitasking il giorno dopo: ridisegna con la nuova data
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && D) { fetchEnv().then((env) => decrypt(env, ls.get(LS.pw, null))).then((d) => { D = d; render(); }).catch(() => render()); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && swReg) swReg.update().catch(() => {}); if (document.visibilityState === 'visible' && D) { fetchEnv().then((env) => decrypt(env, ls.get(LS.pw, null))).then((d) => { D = d; render(); }).catch(() => render()); } });
 })();
