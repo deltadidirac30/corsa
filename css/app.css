@@ -70,6 +70,10 @@ h2{font-size:30px;margin-bottom:10px}
 .day .n{display:block;font-size:14px;color:var(--mute)}
 .day .r{display:block;font-size:14px;color:var(--F);font-weight:600}
 .day .r.warn{color:var(--Q)}
+.day .x,.today .x{display:block;font-size:14px;color:var(--ink);font-weight:600;margin-top:2px}
+.today .xs{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.dot.hx{color:var(--ink)}
+.dot.hx.free{border:2px dotted var(--X)}
 .day .st{grid-column:3;grid-row:1/4;font-size:20px;text-align:center;line-height:1.3}
 .day.is-today{background:var(--soft);border-radius:12px;padding-inline:10px;border-top-color:transparent}
 .day.past.miss .t{color:var(--mute)}

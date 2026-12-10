@@ -4,7 +4,7 @@
 // derivata, atleta scelto e le sedute segnate a mano.
 (() => {
 'use strict';
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const T = { P: 'Body Pump', R: 'Riposo', S: 'Body Step', Q: 'Qualità', F: 'Corsa facile', L: 'Lungo', G: 'Gara', N: 'Libero', X: 'Extra' };
 const SH = { P: 'Pump', R: 'Riposo', S: 'Step', Q: 'Qualità', F: 'Facile', L: 'Lungo', G: 'Gara', N: '', X: 'Extra' };
 const RUN = new Set(['Q', 'F', 'L', 'G']);
@@ -79,8 +79,14 @@ function sedutaFor(s, chi) {
 const planDay = (data, chi) => sedutaFor(D.sedute.find((s) => s.data === data), chi);
 const entries = (chi) => D.diario.filter((e) => e.chi === chi);
 function entryFor(data, chi) {
-  const es = D.diario.filter((e) => e.chi === chi && (e.seduta === data || (!e.seduta && e.data === data && e.tipo !== 'X')));
+  const es = D.diario.filter((e) => e.chi === chi && e.tipo !== 'X' && (e.seduta === data || (!e.seduta && e.data === data)));
   return es.find((e) => e.seduta === data) || es[0] || null;
+}
+// attività extra (calcio, calcetto, padel…): non contano per il piano ma si vedono nel giorno
+const extras = (data, chi) => D.diario.filter((e) => e.chi === chi && e.tipo === 'X' && e.data === data && (!e.seduta || e.seduta === e.data));
+function extraLine(e) {
+  const bits = [e.durata, e.km ? num(e.km, 2) + ' km' : '', e.fc_media ? 'FC ' + e.fc_media + (e.fc_max ? '/' + e.fc_max : '') : ''].filter(Boolean).join(' · ');
+  return `<span class="x">+ ${esc(e.titolo)}${bits ? ' · ' + esc(bits) : ''}</span>`;
 }
 const isRest = (s) => !s || s.tipo === 'R' || s.tipo === 'N';
 const markKey = (chi, data) => `${chi}|${data}`;
@@ -173,7 +179,7 @@ function vOggi() {
     let res = '';
     if (st.st === 'done' && e) res = `<div class="res">${verdict(s, e, chi) ? `<div>${verdict(s, e, chi)}</div>` : '<div class="ok" style="color:var(--F);font-weight:700">Fatto ✓</div>'}${entryHtml(e, { titolo: false })}</div>`;
     else if (st.st === 'done') res = '<div class="res"><span class="ok">Fatto ✓ (segnato su questo telefono)</span></div>';
-    card = `<div class="today" style="--c:${color(s.tipo)}"><div class="lab">Oggi · ${fmtShort(t)}</div><div class="big">${esc(s.testo)}</div>${pill(s.tipo)}${s.nota ? `<div class="n" style="margin-top:6px">${esc(s.nota)}</div>` : ''}${RUN.has(s.tipo) ? targetFor(s) : ''}${res}${st.st !== 'done' ? markBtn(s, chi) : (st.m && !st.e ? markBtn(s, chi) : '')}</div>`;
+    card = `<div class="today" style="--c:${color(s.tipo)}"><div class="lab">Oggi · ${fmtShort(t)}</div><div class="big">${esc(s.testo)}</div>${pill(s.tipo)}${s.nota ? `<div class="n" style="margin-top:6px">${esc(s.nota)}</div>` : ''}${RUN.has(s.tipo) ? targetFor(s) : ''}${res}${extras(t, chi).map((x) => `<div class="xs">${extraLine(x)}${x.dettagli ? `<span class="n">${esc(x.dettagli)}</span>` : ''}</div>`).join('')}${st.st !== 'done' ? markBtn(s, chi) : (st.m && !st.e ? markBtn(s, chi) : '')}</div>`;
   }
   // prossime sedute
   const nexts = [];
@@ -223,7 +229,7 @@ function vSettimana() {
     } else if (st.st === 'done' && st.m) r = '<span class="r">Segnato su questo telefono</span>';
     else if (st.st === 'done' && e) r = `<span class="r">Fatto</span>`;
     else if (st.st === 'miss') r = '<span class="n">Non registrato</span>';
-    rows.push(`<div class="day${d === t ? ' is-today' : ''}${st.st === 'miss' ? ' past miss' : ''}"><div class="d">${GG[i]} ${pd(d).getDate()}<small>${MM[pd(d).getMonth()]}</small></div><div class="p">${pill(s.tipo)}</div><div class="t">${esc(s.testo)}${s.nota ? `<span class="n">${esc(s.nota)}</span>` : ''}${r}${st.st === 'miss' || (st.st === 'today') || (st.m && !e) ? markBtn(s, chi) : ''}</div><div class="st">${icon}</div></div>`);
+    rows.push(`<div class="day${d === t ? ' is-today' : ''}${st.st === 'miss' ? ' past miss' : ''}"><div class="d">${GG[i]} ${pd(d).getDate()}<small>${MM[pd(d).getMonth()]}</small></div><div class="p">${pill(s.tipo)}</div><div class="t">${esc(s.testo)}${s.nota ? `<span class="n">${esc(s.nota)}</span>` : ''}${r}${extras(d, chi).map(extraLine).join('')}${st.st === 'miss' || (st.st === 'today') || (st.m && !e) ? markBtn(s, chi) : ''}</div><div class="st">${icon}</div></div>`);
   }
   const canPrev = wk > first, canNext = wk < lastW;
   return `<section class="band">
@@ -244,7 +250,8 @@ function vAndamento() {
       const st = status(s, chi);
       const cls = st.st === 'rest' ? (s.tipo === 'N' ? 'free' : 'rest') : st.st === 'done' ? 'done' : st.st === 'miss' ? 'miss' : 'fut';
       if (st.st !== 'rest' && (d < t || st.st === 'done')) { pl++; if (st.st === 'done') dn++; }
-      dots += `<div class="dot ${cls}${d === t ? ' today' : ''}" style="--c:${color(s.tipo)}" title="${fmtShort(d)}">${st.st === 'done' ? '✓' : ''}</div>`;
+      const hx = extras(d, chi).length > 0;
+      dots += `<div class="dot ${cls}${hx ? ' hx' : ''}${d === t ? ' today' : ''}" style="--c:${color(s.tipo)}" title="${fmtShort(d)}">${st.st === 'done' ? '✓' : hx ? '+' : ''}</div>`;
     }
     return `<div class="wk"><div class="l">Sett. ${w.n}<small>${pd(w.dal).getDate()} ${MM[pd(w.dal).getMonth()]}</small></div><div class="dots">${dots}</div><div class="p">${pl ? Math.round((dn / pl) * 100) + '%' : ''}</div></div>`;
   }).join('');
