@@ -4,9 +4,9 @@
 // derivata, atleta scelto e le sedute segnate a mano.
 (() => {
 'use strict';
-const VERSION = '1.0.3';
-const T = { P: 'Body Pump', R: 'Riposo', S: 'Body Step', Q: 'Qualità', F: 'Corsa facile', L: 'Lungo', G: 'Gara', N: 'Libero', X: 'Extra' };
-const SH = { P: 'Pump', R: 'Riposo', S: 'Step', Q: 'Qualità', F: 'Facile', L: 'Lungo', G: 'Gara', N: '', X: 'Extra' };
+const VERSION = '1.0.4';
+const T = { P: 'Body Pump', R: 'Riposo', S: 'Body Step', Q: 'Qualità', F: 'Corsa facile', L: 'Lungo', G: 'Gara', N: 'Libero', X: 'Extra', C: 'Calcio' };
+const SH = { P: 'Pump', R: 'Riposo', S: 'Step', Q: 'Qualità', F: 'Facile', L: 'Lungo', G: 'Gara', N: '', X: 'Extra', C: 'Calcio' };
 const RUN = new Set(['Q', 'F', 'L', 'G']);
 const GG = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
 const GGL = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
@@ -79,8 +79,12 @@ function sedutaFor(s, chi) {
 // giorno effettivo per l'atleta: un giorno di riposo/libero con un'attività extra (calcio…) diventa
 // un allenamento fatto; un giorno libero con una voce di riposo nel diario diventa riposo
 function planDay(data, chi) {
-  const s = sedutaFor(D.sedute.find((x) => x.data === data), chi);
-  if (!s || !isRest(s)) return s;
+  const base = D.sedute.find((x) => x.data === data);
+  if (!base) return null;
+  // sedute personali dell'atleta (es. il calcio di Ema, giorno variabile) al posto di quella comune
+  const ov = (D.sedute_atleta?.[chi] || []).find((x) => x.data === data);
+  const s = ov ? { ...base, nota: '', ...ov } : sedutaFor(base, chi);
+  if (!isRest(s)) return s;
   const xs = extras(data, chi);
   if (xs.length) return { ...s, tipo: 'X', testo: xs.map((e) => e.titolo).join(' + '), nota: 'Allenamento extra', extra: true };
   if (s.tipo === 'N' && D.diario.some((e) => e.chi === chi && e.data === data && e.tipo === 'R')) return { ...s, tipo: 'R', testo: 'Riposo', nota: '' };
@@ -237,6 +241,8 @@ function vSettimana() {
       const bits = [e.km ? num(e.km, 2) + ' km' : '', e.ritmo_lavoro ? 'lavoro ' + e.ritmo_lavoro : e.ritmo ? e.ritmo + '/km' : '', e.fc_media ? 'FC ' + e.fc_media : ''].filter(Boolean).join(' · ');
       const v = verdict(s, e, chi);
       r = `<span class="r${v.includes('ko') ? ' warn' : ''}">${esc(bits)}</span>${v ? `<span class="n">${v.replace(/<[^>]+>/g, '')}</span>` : ''}`;
+    } else if (e && s.tipo === 'C') {
+      r = `<span class="r">${esc([e.durata, e.km ? num(e.km, 2) + ' km' : '', e.fc_media ? 'FC ' + e.fc_media + (e.fc_max ? '/' + e.fc_max : '') : ''].filter(Boolean).join(' · '))}</span>`;
     } else if (s.extra) {
       r = extras(d, chi).map((x) => `<span class="r">${esc([x.durata, x.km ? num(x.km, 2) + ' km' : '', x.fc_media ? 'FC ' + x.fc_media + (x.fc_max ? '/' + x.fc_max : '') : ''].filter(Boolean).join(' · '))}</span>`).join('');
     } else if (st.st === 'done' && st.m) r = '<span class="r">Segnato su questo telefono</span>';

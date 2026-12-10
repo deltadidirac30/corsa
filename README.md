@@ -29,6 +29,7 @@ Lo script riusa il sale del file precedente, così sui telefoni la chiave già c
 - `gara`, `prossima_gara`, `ritmi`, `regole`, `consiglio` (`{ id: testo }`, il consiglio del coach in Oggi).
 - `settimane`: `{ n, dal, al, tag }`, settimane da lunedì a domenica.
 - `sedute`: il piano, una per giorno: `{ data, tipo, testo, nota?, km? }`. Tipi: `Q` qualità, `F` facile, `L` lungo, `G` gara, `P` Body Pump, `S` Body Step, `R` riposo. Pump e Step valgono solo per Vittoria; per Ema quei giorni sono «Libero».
+- `sedute_atleta` (facoltativo): `{ chi: [ { data, tipo, testo, nota? } ] }`, sedute personali che per quell'atleta sostituiscono la seduta comune del giorno (es. il calcio di Ema, `tipo: "C"`, giorno variabile).
 - `diario`: gli allenamenti fatti: `{ data, chi, tipo, titolo, seduta?, esito?, rispettato?, km?, durata?, ritmo?, ritmo_lavoro?, fc_media?, fc_max?, dettagli?, commento? }`. `seduta` è la data della seduta del piano a cui corrisponde (serve quando si sposta un allenamento); `esito` è `fatto` o `saltato`; `tipo: "X"` è un'attività extra (es. calcio) che non conta per il piano.
 
 Una seduta conta come fatta se c'è una voce di diario collegata (o nello stesso giorno), oppure se è stata segnata a mano sul telefono.
